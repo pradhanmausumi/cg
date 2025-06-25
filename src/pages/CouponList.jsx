@@ -6,7 +6,6 @@ import axios from 'axios';
 import Loader from '../components/Loader';
 import { useNavigate } from 'react-router-dom';
 
-
 import {
   Box,
   Typography,
@@ -17,12 +16,13 @@ import {
   TableHead,
   TableRow,
   Paper,
-  Button,
 } from '@mui/material';
 
 const CouponList = () => {
   const [coupons, setCoupons] = useState([]);
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
+  const baseURL = import.meta.env.VITE_API_URL;
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -40,15 +40,12 @@ const CouponList = () => {
         console.error('Error fetching coupons:', err);
         setLoading(false);
       });
-  }, );
+  }, [baseURL]);
 
- const navigate = useNavigate();
- const baseURL = import.meta.env.VITE_API_URL;
+  const handleEdit = (id) => {
+    navigate(`/coupon/edit/${id}`);
+  };
 
-
-const handleEdit = (id) => {
-  navigate(`/coupon/edit/${id}`);
-};
   const handleDelete = (id) => {
     if (window.confirm('Are you sure to delete this coupon?')) {
       const token = localStorage.getItem('token');
@@ -59,7 +56,7 @@ const handleEdit = (id) => {
           },
         })
         .then(() => {
-          setCoupons(coupons.filter((coupon) => coupon.id !== id));
+          setCoupons((prev) => prev.filter((coupon) => coupon.id !== id));
         })
         .catch((err) => {
           console.error('Delete error:', err);
@@ -71,14 +68,7 @@ const handleEdit = (id) => {
   if (loading) return <Loader />;
 
   return (
-    <Box
-         sx={{
-           width: '100%',
-           height: '90%',
-           m: 0,
-           p: 0,
-         }}
-       >
+    <Box sx={{ width: '100%', height: '90%', m: 0, p: 0 }}>
       <Typography variant="h6" fontWeight={600} mb={2}>
         Coupon List
       </Typography>
@@ -87,7 +77,18 @@ const handleEdit = (id) => {
         <Table stickyHeader sx={{ minWidth: 1200 }}>
           <TableHead sx={{ backgroundColor: '#1976d2' }}>
             <TableRow>
-              {['ID', 'Coupon Code','Service Name' , 'Category Name','Product Name' ,'vendor', 'Status', 'Expiry', 'Actions'].map((label) => (
+              {[
+                'ID',
+                'Coupon Code',
+                'Hospitality Type',
+                'Service Name',
+                'Category Name',
+                'Product Name',
+                'Vendor',
+                'Status',
+                'Expiry Date',
+                'Actions',
+              ].map((label) => (
                 <TableCell
                   key={label}
                   sx={{
@@ -110,11 +111,11 @@ const handleEdit = (id) => {
               <TableRow key={coupon.id}>
                 <TableCell>{index + 1}</TableCell>
                 <TableCell>{coupon.coupon_code}</TableCell>
-                 <TableCell>{coupon.service_name}</TableCell>
-                <TableCell>{coupon.category_name}</TableCell>
-                <TableCell>{coupon.product_name}</TableCell>
-
-                <TableCell>{coupon.vendor_name}</TableCell>
+                <TableCell>{coupon.hospitality_type_name || 'N/A'}</TableCell>
+                <TableCell>{coupon.service_name || 'N/A'}</TableCell>
+                <TableCell>{coupon.category_name || 'N/A'}</TableCell>
+                <TableCell>{coupon.product_name || 'N/A'}</TableCell>
+                <TableCell>{coupon.vendor_name || 'N/A'}</TableCell>
                 <TableCell>
                   {coupon.config?.status === 'active' ? 'Active' : 'Inactive'}
                 </TableCell>
@@ -131,7 +132,7 @@ const handleEdit = (id) => {
             ))}
             {coupons.length === 0 && (
               <TableRow>
-                <TableCell colSpan={9} align="center">
+                <TableCell colSpan={8} align="center">
                   No coupons found.
                 </TableCell>
               </TableRow>

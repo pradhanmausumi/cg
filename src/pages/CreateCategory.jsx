@@ -5,14 +5,15 @@ import {
   Typography,
   Box,
   Alert,
-  MenuItem,
   Grid,
-  Autocomplete
+  Autocomplete,
 } from '@mui/material';
+import { useNavigate } from 'react-router-dom';
 
 const CreateCategory = () => {
   const [formData, setFormData] = useState({
     category_name: '',
+    hospitality_type_id: '',
     product_service_type_id: '',
     description: '',
   });
@@ -20,15 +21,43 @@ const CreateCategory = () => {
   const [image, setImage] = useState(null);
   const [previewImage, setPreviewImage] = useState(null);
   const [serviceTypes, setServiceTypes] = useState([]);
+  const [hospitalityTypes, setHospitalityTypes] = useState([]);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const navigate = useNavigate();
 
   const token = localStorage.getItem('token');
-   const baseURL = import.meta.env.VITE_API_URL;
+  const baseURL = import.meta.env.VITE_API_URL;
 
-
+  // Fetch hospitality types
   useEffect(() => {
-    fetch(`${baseURL}/service-type`, {
+    fetch(`${baseURL}/hospitality-types`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+      },
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) {
+          setHospitalityTypes(data.data);
+        } else {
+          setError('Failed to load hospitality types');
+        }
+      })
+      .catch(() => {
+        setError('Error fetching hospitality types');
+      });
+  }, [token, baseURL]);
+
+  // Fetch service types when hospitality type changes
+  useEffect(() => {
+    if (!formData.hospitality_type_id) {
+      setServiceTypes([]);
+      return;
+    }
+
+    fetch(`${baseURL}/service-type?hospitality_type_id=${formData.hospitality_type_id}`, {
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: 'application/json',
@@ -45,7 +74,7 @@ const CreateCategory = () => {
       .catch(() => {
         setError('Error fetching service types');
       });
-  }, [token, baseURL]);
+  }, [formData.hospitality_type_id, token, baseURL]);
 
   const handleChange = (e) => {
     setFormData((prev) => ({
@@ -66,17 +95,16 @@ const CreateCategory = () => {
     e.preventDefault();
     setError('');
     setSuccess('');
-        const baseURL = import.meta.env.VITE_API_URL;
-
 
     const data = new FormData();
     data.append('category_name', formData.category_name);
+    data.append('hospitality_type_id', formData.hospitality_type_id);
     data.append('product_service_type_id', formData.product_service_type_id);
     data.append('description', formData.description);
     if (image) data.append('image', image);
 
     try {
-      const res = await fetch(`${baseURL}category`, {
+      const res = await fetch(`${baseURL}/category`, {
         method: 'POST',
         headers: {
           Accept: 'application/json',
@@ -88,9 +116,11 @@ const CreateCategory = () => {
       const result = await res.json();
 
       if (res.ok && result.success) {
-        setSuccess('Category created successfully!');
+        setSuccess('Created successfully!');
+        setTimeout(() => navigate('/categories'), 1000);
         setFormData({
           category_name: '',
+          hospitality_type_id: '',
           product_service_type_id: '',
           description: '',
         });
@@ -119,13 +149,8 @@ const CreateCategory = () => {
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
 
-      <Box
-        component="form"
-        onSubmit={handleSubmit}
-        encType="multipart/form-data"
-        sx={{ width: '100%' }}
-      >
-        <Grid container spacing={2}>
+      <Box component="form" onSubmit={handleSubmit} encType="multipart/form-data">
+        <Grid container spacing={0}>
           <Grid size={12}>
             <TextField
               label="Category Name"
@@ -135,6 +160,32 @@ const CreateCategory = () => {
               fullWidth
               required
               margin="normal"
+            />
+          </Grid>
+
+          <Grid size={12}>
+            <Autocomplete
+              options={hospitalityTypes}
+              getOptionLabel={(option) => option.name || ''}
+              value={
+                hospitalityTypes.find((ht) => ht.id === formData.hospitality_type_id) || null
+              }
+              onChange={(event, newValue) => {
+                setFormData((prev) => ({
+                  ...prev,
+                  hospitality_type_id: newValue ? newValue.id : '',
+                  product_service_type_id: '', // reset service when hospitality changes
+                }));
+              }}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Hospitality Type"
+                  fullWidth
+                  required
+                  margin="normal"
+                />
+              )}
             />
           </Grid>
 
@@ -151,6 +202,7 @@ const CreateCategory = () => {
                   product_service_type_id: newValue ? newValue.id : '',
                 }));
               }}
+              disabled={!formData.hospitality_type_id}
               renderInput={(params) => (
                 <TextField
                   {...params}
@@ -161,7 +213,6 @@ const CreateCategory = () => {
                 />
               )}
             />
-
           </Grid>
 
           <Grid size={12}>
@@ -190,7 +241,8 @@ const CreateCategory = () => {
                   width: '75px',
                   height: '75px',
                   objectFit: 'cover',
-                  borderRadius: '8px',
+                  borderRadius: 4,
+                  marginTop: 4,
                 }}
               />
             </Grid>

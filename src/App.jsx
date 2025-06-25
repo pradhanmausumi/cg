@@ -24,12 +24,19 @@ import ViewHospitalityTypes from './pages/ViewHospitalityTypes';
 import EditHospitalityType from './pages/EditHospitalityType';
 
 const App = () => {
-  const [token, setToken] = useState(localStorage.getItem('token'));
+  const [token, setToken] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const syncToken = () => setToken(localStorage.getItem('token'));
-    window.addEventListener('storage', syncToken);
+    const syncToken = () => {
+      const storedToken = localStorage.getItem('token');
+      setToken(storedToken);
+    };
 
+    syncToken(); // initial load
+    setLoading(false);
+
+    window.addEventListener('storage', syncToken);
     const interval = setInterval(syncToken, 500);
 
     return () => {
@@ -38,19 +45,20 @@ const App = () => {
     };
   }, []);
 
+  if (loading) return null; // or show loading spinner
+
   return (
     <Routes>
-      {/* Public Route */}
+      {/* Public route */}
       <Route
         path="/login"
-        element={
-          !token ? <Login setToken={setToken} /> : <Navigate to="/dashboard" replace />
-        }
+        element={!token ? <Login setToken={setToken} /> : <Navigate to="/dashboard" replace />}
       />
 
       {/* Protected Routes */}
       <Route element={<PrivateRoute />}>
         <Route path="/" element={<Layout setToken={setToken} />}>
+          <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="profile" element={<Profile />} />
           <Route path="edit-profile" element={<EditProfile />} />
@@ -69,15 +77,13 @@ const App = () => {
           <Route path="/hospitality/create" element={<CreateHospitalityType />} />
           <Route path="/hospitality-types/view" element={<ViewHospitalityTypes />} />
           <Route path="/hospitality-types/edit/:id" element={<EditHospitalityType />} />
-
-
         </Route>
       </Route>
 
-      {/* Root redirect */}
+      {/* Root path redirect */}
       <Route path="/" element={<Navigate to={token ? '/dashboard' : '/login'} replace />} />
 
-      {/* Fallback route */}
+      {/* Catch-all redirect */}
       <Route path="*" element={<Navigate to={token ? '/dashboard' : '/login'} replace />} />
     </Routes>
   );

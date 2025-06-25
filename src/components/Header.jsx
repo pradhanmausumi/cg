@@ -21,10 +21,11 @@ const Header = ({ onToggle, setToken }) => {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    if (setToken) setToken(null); //token update
-    navigate('/login');
-  };
+  localStorage.removeItem('token');
+  setToken(null); // VERY IMPORTANT
+  navigate('/login', { replace: true });
+};
+
 
   return (
     <AppBar

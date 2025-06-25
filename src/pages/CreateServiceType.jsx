@@ -6,31 +6,34 @@ import {
   Box,
   Alert,
   Grid,
-  MenuItem,
+  Autocomplete,
 } from '@mui/material';
+import { useNavigate } from 'react-router-dom';
 
 const CreateServiceType = () => {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    hospitality_type_id: ''
+    hospitality_type_id: '',
   });
 
   const [hospitalityTypes, setHospitalityTypes] = useState([]);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const navigate = useNavigate();
 
   const token = localStorage.getItem('token');
+  const baseURL = import.meta.env.VITE_API_URL;
 
   useEffect(() => {
-    fetch('http://coupon.com/api/hospitality-types', {
+    fetch(`${baseURL}/hospitality-types`, {
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: 'application/json',
-      }
+      },
     })
-      .then(res => res.json())
-      .then(data => {
+      .then((res) => res.json())
+      .then((data) => {
         if (data.success) {
           setHospitalityTypes(data.data);
         } else {
@@ -40,12 +43,19 @@ const CreateServiceType = () => {
       .catch(() => {
         setError('Error fetching hospitality types');
       });
-  }, [token]);
+  }, [token, baseURL]);
 
-  const handleChange = (e) => {
-    setFormData(prev => ({
+  const handleInputChange = (e) => {
+    setFormData((prev) => ({
       ...prev,
-      [e.target.name]: e.target.value
+      [e.target.name]: e.target.value,
+    }));
+  };
+
+  const handleAutocompleteChange = (e, newValue) => {
+    setFormData((prev) => ({
+      ...prev,
+      hospitality_type_id: newValue ? newValue.id : '',
     }));
   };
 
@@ -53,8 +63,6 @@ const CreateServiceType = () => {
     e.preventDefault();
     setError('');
     setSuccess('');
-    const baseURL = import.meta.env.VITE_API_URL;
-
 
     try {
       const res = await fetch(`${baseURL}/service-type`, {
@@ -70,11 +78,12 @@ const CreateServiceType = () => {
       const data = await res.json();
 
       if (res.ok && data.success) {
-        setSuccess('created successfully!');
+        setSuccess('Created successfully!');
+        setTimeout(() => navigate('/service-types/view'), 1000);
         setFormData({
           name: '',
           description: '',
-          hospitality_type_id: ''
+          hospitality_type_id: '',
         });
       } else {
         setError(data.message || 'Failed to create service type.');
@@ -86,7 +95,7 @@ const CreateServiceType = () => {
 
   return (
     <Box sx={{ width: '70%', height: '70%', p: 1 }}>
-      <Typography variant="h6" fontWeight="bold" mb={2}>
+      <Typography variant="h6" fontWeight="bold" mb={0}>
         Create Service
       </Typography>
 
@@ -94,13 +103,13 @@ const CreateServiceType = () => {
       {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
 
       <form onSubmit={handleSubmit}>
-        <Grid container spacing={2}>
+        <Grid container spacing={0}>
           <Grid size={12}>
             <TextField
               label="Service Name"
               name="name"
               value={formData.name}
-              onChange={handleChange}
+              onChange={handleInputChange}
               fullWidth
               required
               margin="normal"
@@ -108,30 +117,32 @@ const CreateServiceType = () => {
           </Grid>
 
           <Grid size={12}>
-            <TextField
-              select
-              label="Hospitality Type"
-              name="hospitality_type_id"
-              value={formData.hospitality_type_id}
-              onChange={handleChange}
-              fullWidth
-              required
-              margin="normal"
-            >
-              {hospitalityTypes.map((type) => (
-                <MenuItem key={type.id} value={type.id}>
-                  {type.name}
-                </MenuItem>
-              ))}
-            </TextField>
+            <Autocomplete
+              options={hospitalityTypes}
+              getOptionLabel={(option) => option.name || ''}
+              value={
+                hospitalityTypes.find((type) => type.id === formData.hospitality_type_id) || null
+              }
+              onChange={handleAutocompleteChange}
+              isOptionEqualToValue={(option, value) => option.id === value.id}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Hospitality Type"
+                  required
+                  margin="normal"
+                  fullWidth
+                />
+              )}
+            />
           </Grid>
 
-          <Grid size={12}>
+          <Grid size ={12}>
             <TextField
               label="Description"
               name="description"
               value={formData.description}
-              onChange={handleChange}
+              onChange={handleInputChange}
               fullWidth
               multiline
               rows={3}

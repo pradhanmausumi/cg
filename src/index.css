@@ -23,7 +23,7 @@
 body {
   margin: 0;
   padding: 0;
-  min-width: 320px;
+  /*min-width: 320px;*/
   min-height: 90%;
   background-color: white;
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
@@ -68,7 +68,7 @@ button:focus-visible {
 
 /* Optional utility styles */
 .card {
-  padding: 2em;
+  /*padding: 2em;
   /* background: #fff; */
   border-radius: 10px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);

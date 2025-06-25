@@ -65,7 +65,7 @@ const ViewServiceTypes = () => {
           <Table stickyHeader sx={{ minWidth: 1200 }}>
             <TableHead>
               <TableRow>
-                {['ID', 'Service Name', 'Description', 'Hospitality Type', 'Actions'].map((label) => (
+                {['ID', 'Service Name',  'Hospitality Type','Description', 'Actions'].map((label) => (
                   <TableCell
                     key={label}
                     sx={{
@@ -85,14 +85,15 @@ const ViewServiceTypes = () => {
 
             <TableBody>
               {data.length > 0 ? (
-                data.map((service) => (
+                data.map((service,index) => (
                   <TableRow key={service.id}>
-                    <TableCell>{service.id}</TableCell>
+                    <TableCell>{index + 1}</TableCell>
                     <TableCell>{service.name}</TableCell>
-                    <TableCell>{service.description}</TableCell>
                     <TableCell>
                       {service.hospitality_type?.name || 'N/A'}
                     </TableCell>
+                    <TableCell>{service.description}</TableCell>
+                    
                     <TableCell>
                       <IconButton color="primary" onClick={() => handleEdit(service.id)}>
                         <EditIcon />

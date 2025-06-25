@@ -84,7 +84,7 @@ const EditHospitalityType = () => {
 
   return (
     <Box sx={{ width: '70%', height: '80%', p: 1 }}>
-      <Typography variant="h6" fontWeight="bold" mb={2}>
+      <Typography variant="h6" fontWeight="bold" mb={0}>
         Edit Hospitality Type
       </Typography>
 
@@ -92,7 +92,7 @@ const EditHospitalityType = () => {
       {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
 
       <form onSubmit={handleSubmit}>
-        <Grid container spacing={2}>
+        <Grid container spacing={0}>
           <Grid size={12}>
             <TextField
               label="Name"

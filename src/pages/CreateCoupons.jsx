@@ -8,13 +8,17 @@ import {
   Alert,
   Grid,
 } from '@mui/material';
+import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
+
 
 const CreateCoupon = () => {
   const [formData, setFormData] = useState({
     coupon_code: '',
-    product_id: '',
-    category_id: '',
+    hospitality_type_id: '',
     service_id: '',
+    category_id: '',
+    product_id: '',
     vendor_id: '',
     max_user: '',
     max_limit_per_user: '',
@@ -22,19 +26,24 @@ const CreateCoupon = () => {
     status: 'active',
   });
 
-  const [products, setProducts] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [services, setServices] = useState([]);
+  const [hospitalityTypes, setHospitalityTypes] = useState([]);
+  const [allServices, setAllServices] = useState([]);
+  const [filteredServices, setFilteredServices] = useState([]);
+  const [allCategories, setAllCategories] = useState([]);
+  const [filteredCategories, setFilteredCategories] = useState([]);
+  const [allProducts, setAllProducts] = useState([]);
+  const [filteredProducts, setFilteredProducts] = useState([]);
   const [vendors, setVendors] = useState([]);
+
   const [categoryDisabled, setCategoryDisabled] = useState(true);
-const [productDisabled, setProductDisabled] = useState(true);
+  const [productDisabled, setProductDisabled] = useState(true);
 
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const navigate = useNavigate();
 
   const token = localStorage.getItem('token');
-   const baseURL = import.meta.env.VITE_API_URL;
-
+  const baseURL = import.meta.env.VITE_API_URL;
 
   useEffect(() => {
     const headers = {
@@ -42,59 +51,73 @@ const [productDisabled, setProductDisabled] = useState(true);
       Accept: 'application/json',
     };
 
-    const fetchData = async (endpoint, setter) => {
+    const fetchData = async () => {
       try {
-        const res = await fetch(`${baseURL}/${endpoint}`, { headers });
-        const json = await res.json();
-        if (json.success) setter(json.data);
-      } catch (err) {
-        console.error(`Error fetching ${endpoint}:`, err);
+        const [hosp, serv, cats, prods, vends] = await Promise.all([
+          axios.get(`${baseURL}/hospitality-types`, { headers }),
+          axios.get(`${baseURL}/service-type`, { headers }),
+          axios.get(`${baseURL}/category`, { headers }),
+          axios.get(`${baseURL}/product`, { headers }),
+          axios.get(`${baseURL}/vendors`, { headers }),
+        ]);
+
+        if (hosp.data.success) setHospitalityTypes(hosp.data.data);
+        if (serv.data.success) setAllServices(serv.data.data);
+        if (cats.data.success) setAllCategories(cats.data.data);
+        if (prods.data.success) setAllProducts(prods.data.data);
+        if (vends.data.success) setVendors(vends.data.data);
+      } catch {
+        setError('Failed to load data.');
       }
     };
 
-    fetchData('service-type', setServices);
-    fetchData('vendors', setVendors);
-  }, [token,baseURL]);
+    fetchData();
+  }, [baseURL, token]);
 
-  const handleChange = async (e) => {
+  const handleChange = (e) => {
     const { name, value } = e.target;
-    const updatedForm = { ...formData, [name]: value };
-    setFormData(updatedForm);
 
-    const headers = {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json',
+    let updated = {
+      ...formData,
+      [name]: value,
     };
+
+    if (name === 'hospitality_type_id') {
+      const filtered = allServices.filter(
+        (s) => String(s.hospitality_type_id) === String(value)
+      );
+      setFilteredServices(filtered);
+      updated.service_id = '';
+      updated.category_id = '';
+      updated.product_id = '';
+      setFilteredCategories([]);
+      setFilteredProducts([]);
+      setCategoryDisabled(true);
+      setProductDisabled(true);
+    }
 
     if (name === 'service_id') {
-      try {
-        const res = await fetch(`${baseURL}/category?service_type_id=${value}`, { headers });
-        const json = await res.json();
-        if (json.success) {
-          setCategories(json.data);
-          setFormData(prev => ({ ...prev, category_id: '', product_id: '' }));
-          setProducts([]);
-          setCategoryDisabled(false); 
-          setProductDisabled(true);
-        }
-      } catch (err) {
-        console.error('Error fetching categories:', err);
-      }
+      const filtered = allCategories.filter(
+        (cat) => String(cat.product_service_type_id) === String(value)
+      );
+      setFilteredCategories(filtered);
+      updated.category_id = '';
+      updated.product_id = '';
+      setFilteredProducts([]);
+      setCategoryDisabled(false);
+      setProductDisabled(true);
     }
 
-    if ((name === 'category_id' || name === 'service_id') && updatedForm.service_id && updatedForm.category_id) {
-      try {
-        const res = await fetch(
-          `${baseURL}/product?service_type_id=${updatedForm.service_id}&category_id=${updatedForm.category_id}`,
-          { headers }
-        );
-        const json = await res.json();
-        if (json.success) setProducts(json.data);
-        setProductDisabled(false);
-      } catch (err) {
-        console.error('Error fetching products:', err);
-      }
+    if (name === 'category_id') {
+      const filtered = allProducts.filter(
+        (prod) => String(prod.category_id) === String(value)
+      );
+      setFilteredProducts(filtered);
+      updated.product_id = '';
+      setProductDisabled(false);
     }
+
+    setFormData(updated);
   };
 
   const handleSubmit = async (e) => {
@@ -103,44 +126,44 @@ const [productDisabled, setProductDisabled] = useState(true);
     setSuccess('');
 
     try {
-      const res = await fetch(`${baseURL}/coupon`, {
-        method: 'POST',
+      const res = await axios.post(`${baseURL}/coupon`, formData, {
         headers: {
           Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
+          Accept: 'application/json',
         },
-        body: JSON.stringify(formData),
       });
 
-      const result = await res.json();
-
-      if (res.ok && result.success) {
-        setSuccess('Created successfully!');
+      if (res.data.success) {
+        setSuccess('created successfully!');
         setFormData({
           coupon_code: '',
-          product_id: '',
-          category_id: '',
+          hospitality_type_id: '',
           service_id: '',
+          category_id: '',
+          product_id: '',
           vendor_id: '',
           max_user: '',
           max_limit_per_user: '',
           expiry_date: '',
           status: 'active',
         });
-        setCategories([]);
-        setProducts([]);
+        setFilteredServices([]);
+        setFilteredCategories([]);
+        setFilteredProducts([]);
+        setCategoryDisabled(true);
+        setProductDisabled(true);
+        setTimeout(() => navigate('/coupons'), 1000);
       } else {
-        setError(result.message || 'Failed to create coupon.');
+        setError(res.data.message || 'Creation failed.');
       }
     } catch (err) {
-      console.error(err);
-      setError('Something went wrong.');
+      setError(err.response?.data?.message || 'Something went wrong.');
     }
   };
 
   return (
-    <Box sx={{ width: '90%', height: '90%', m: 0, p: 1 }}>
-      <Typography variant="h6" fontWeight="bold" mb={2}>
+    <Box sx={{ width: '90%', p: 2 }}>
+      <Typography variant="h6" fontWeight="bold" mb={0}>
         Create Coupon
       </Typography>
 
@@ -148,7 +171,7 @@ const [productDisabled, setProductDisabled] = useState(true);
       {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
 
       <form onSubmit={handleSubmit}>
-        <Grid container spacing={1}>
+        <Grid container spacing={2}>
           <Grid size={6}>
             <TextField
               fullWidth
@@ -157,7 +180,6 @@ const [productDisabled, setProductDisabled] = useState(true);
               value={formData.coupon_code}
               onChange={handleChange}
               required
-              margin="normal"
             />
           </Grid>
 
@@ -165,17 +187,35 @@ const [productDisabled, setProductDisabled] = useState(true);
             <TextField
               select
               fullWidth
-              label="Service"
+              label="Hospitality Type"
+              name="hospitality_type_id"
+              value={formData.hospitality_type_id}
+              onChange={handleChange}
+              required
+            >
+              {hospitalityTypes.map((type) => (
+                <MenuItem key={type.id} value={type.id}>
+                  {type.name}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Grid>
+
+          <Grid size={6}>
+            <TextField
+              select
+              fullWidth
+              label="Service Type"
               name="service_id"
               value={formData.service_id}
               onChange={handleChange}
               required
-              margin="normal"
-              // disabled={!formData.service_id}
-
+              disabled={!formData.hospitality_type_id}
             >
-              {services.map((s) => (
-                <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>
+              {filteredServices.map((s) => (
+                <MenuItem key={s.id} value={s.id}>
+                  {s.name}
+                </MenuItem>
               ))}
             </TextField>
           </Grid>
@@ -189,12 +229,12 @@ const [productDisabled, setProductDisabled] = useState(true);
               value={formData.category_id}
               onChange={handleChange}
               required
-              margin="normal"
               disabled={categoryDisabled}
-
             >
-              {categories.map((c) => (
-                <MenuItem key={c.id} value={c.id}>{c.category_name}</MenuItem>
+              {filteredCategories.map((c) => (
+                <MenuItem key={c.id} value={c.id}>
+                  {c.category_name}
+                </MenuItem>
               ))}
             </TextField>
           </Grid>
@@ -208,12 +248,12 @@ const [productDisabled, setProductDisabled] = useState(true);
               value={formData.product_id}
               onChange={handleChange}
               required
-              margin="normal"
               disabled={productDisabled}
-
             >
-              {products.map((p) => (
-                <MenuItem key={p.id} value={p.id}>{p.product_name}</MenuItem>
+              {filteredProducts.map((p) => (
+                <MenuItem key={p.id} value={p.id}>
+                  {p.product_name}
+                </MenuItem>
               ))}
             </TextField>
           </Grid>
@@ -227,10 +267,11 @@ const [productDisabled, setProductDisabled] = useState(true);
               value={formData.vendor_id}
               onChange={handleChange}
               required
-              margin="normal"
             >
               {vendors.map((v) => (
-                <MenuItem key={v.id} value={v.id}>{v.name}</MenuItem>
+                <MenuItem key={v.id} value={v.id}>
+                  {v.name}
+                </MenuItem>
               ))}
             </TextField>
           </Grid>
@@ -244,7 +285,6 @@ const [productDisabled, setProductDisabled] = useState(true);
               value={formData.max_user}
               onChange={handleChange}
               required
-              margin="normal"
             />
           </Grid>
 
@@ -257,7 +297,6 @@ const [productDisabled, setProductDisabled] = useState(true);
               value={formData.max_limit_per_user}
               onChange={handleChange}
               required
-              margin="normal"
             />
           </Grid>
 
@@ -269,9 +308,8 @@ const [productDisabled, setProductDisabled] = useState(true);
               type="date"
               value={formData.expiry_date}
               onChange={handleChange}
-              required
-              margin="normal"
               InputLabelProps={{ shrink: true }}
+              required
             />
           </Grid>
 
@@ -284,7 +322,6 @@ const [productDisabled, setProductDisabled] = useState(true);
               value={formData.status}
               onChange={handleChange}
               required
-              margin="normal"
             >
               <MenuItem value="active">Active</MenuItem>
               <MenuItem value="inactive">Inactive</MenuItem>
@@ -292,7 +329,7 @@ const [productDisabled, setProductDisabled] = useState(true);
           </Grid>
 
           <Grid size={12} display="flex" justifyContent="flex-end">
-            <Button type="submit" variant="contained" color="primary" sx={{ mt: 2 }}>
+            <Button type="submit" variant="contained" color="primary">
               Save
             </Button>
           </Grid>

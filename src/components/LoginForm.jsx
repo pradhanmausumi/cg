@@ -3,34 +3,32 @@ import {
   TextField,
   Button,
   Typography,
+  Alert,
   Box,
-  Alert
+  FormControlLabel,
+  Checkbox,
+  Link,
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { jwtDecode } from 'jwt-decode';
+import AnimatedText from '../components/AnimatedText';
+
+
 const LoginForm = () => {
   const navigate = useNavigate();
 
-  const [formData, setFormData] = useState({
-    email: '',
-    password: '',
-  });
-
+  const [formData, setFormData] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleChange = (e) => {
+  const handleChange = (e) =>
     setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError('');
     const baseURL = import.meta.env.VITE_API_URL;
-    // console.log(baseURL);
-    // return;
-
 
     try {
       const response = await fetch(`${baseURL}/login`, {
@@ -44,22 +42,28 @@ const LoginForm = () => {
 
       const data = await response.json();
 
-      if (response.ok) {
+      if (response.ok && data.access_token) {
         const token = data.access_token;
-        const decoded = jwtDecode(token);
-        // console.log('Decoded Token:', decoded);
+        let decoded;
 
-        if (decoded.data.role_id===1) {
+        try {
+          decoded = jwtDecode(token);
+        } catch {
+          setError('Invalid token received.');
+          return;
+        }
+
+        const roleId = decoded?.data?.role_id;
+        if (roleId === 1) {
           localStorage.setItem('token', token);
           navigate('/dashboard', { replace: true });
         } else {
-          setError('Only admin are allowed to login.');
+          setError('Only admin users are allowed to login.');
         }
       } else {
-        setError(data.message || 'Login failed. Please check credentials.');
+        setError(data.message || 'Login failed. Please check your credentials.');
       }
-    } catch (error) {
-      console.error('Login error:', error);
+    } catch {
       setError('An error occurred. Please try again.');
     } finally {
       setLoading(false);
@@ -68,8 +72,21 @@ const LoginForm = () => {
 
   return (
     <Box component="form" onSubmit={handleLogin}>
-      <Typography variant="h5" gutterBottom align="center">
-        Login
+      
+      <AnimatedText
+        text="Welcome Back"
+        sx={{
+          fontFamily: 'Inter, sans-serif',
+          color: 'lightgray',
+          fontWeight: 1200,
+          letterSpacing: '-0.2px',
+          fontSize: '5rem',
+        }}
+      />
+
+
+      <Typography variant="body2" align="center" color="text.secondary" mb={3}>
+        Login to admin dashboard
       </Typography>
 
       {error && (
@@ -79,39 +96,59 @@ const LoginForm = () => {
       )}
 
       <TextField
-        margin="normal"
-        required
-        fullWidth
         label="Email"
         name="email"
-        autoComplete="email"
-        autoFocus
+        type="email"
+        fullWidth
+        required
+        margin="normal"
         value={formData.email}
         onChange={handleChange}
       />
-
       <TextField
-        margin="normal"
-        required
-        fullWidth
         label="Password"
         name="password"
         type="password"
-        autoComplete="current-password"
+        fullWidth
+        required
+        margin="normal"
         value={formData.password}
         onChange={handleChange}
       />
 
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          mt: 1,
+        }}
+      >
+        <FormControlLabel
+          control={<Checkbox color="primary" />}
+          label="Remember me"
+        />
+        <Link href="#" variant="body2">
+          Forgot password?
+        </Link>
+      </Box>
+
       <Button
         type="submit"
-        fullWidth
         variant="contained"
-        color="primary"
-        sx={{ mt: 3, mb: 2 }}
+        fullWidth
+        sx={{ mt: 3 }}
         disabled={loading}
       >
-        {loading ? 'Logging in...' : 'Login'}
+        {loading ? 'Logging in...' : 'LOGIN'}
       </Button>
+
+      <Typography variant="body2" align="center" sx={{ mt: 2 }}>
+        Don’t have an account?{' '}
+        <Link href="#" underline="hover">
+          Sign up
+        </Link>
+      </Typography>
     </Box>
   );
 };

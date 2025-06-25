@@ -8,6 +8,8 @@ import {
   Grid
 } from '@mui/material';
 import axios from 'axios';
+import {useNavigate } from 'react-router-dom';
+
 
 const CreateHospitalityType = () => {
   const [formData, setFormData] = useState({
@@ -16,7 +18,7 @@ const CreateHospitalityType = () => {
   });
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
-
+  const navigate = useNavigate();
   const token = localStorage.getItem('token'); 
 
   const handleChange = (e) => {
@@ -48,6 +50,8 @@ const CreateHospitalityType = () => {
       if (response.data.success) {
         setSuccess('created successfully!');
         setFormData({ name: '', description: '' });
+        setTimeout(() => navigate('/hospitality-types/view'), 1000);
+
       } else {
         setError(response.data.message || 'Creation failed.');
       }

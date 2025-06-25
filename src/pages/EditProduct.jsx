@@ -6,7 +6,7 @@ import {
   TextField,
   Button,
   MenuItem,
-  Grid
+  Grid,
 } from '@mui/material';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -17,6 +17,7 @@ const EditProduct = () => {
 
   const [form, setForm] = useState({
     product_name: '',
+    hospitality_type_id: '',
     product_service_type_id: '',
     category_id: '',
     description: '',
@@ -24,68 +25,104 @@ const EditProduct = () => {
   });
 
   const [previewImage, setPreviewImage] = useState('');
-  const [serviceTypes, setServiceTypes] = useState([]);
-  const [categories, setCategories] = useState([]);
+  const [hospitalityTypes, setHospitalityTypes] = useState([]);
+  const [allServiceTypes, setAllServiceTypes] = useState([]);
+  const [filteredServiceTypes, setFilteredServiceTypes] = useState([]);
+  const [allCategories, setAllCategories] = useState([]);
+  const [filteredCategories, setFilteredCategories] = useState([]);
+
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState('');
-   const baseURL = import.meta.env.VITE_API_URL;
 
+  const baseURL = import.meta.env.VITE_API_URL;
+  const token = localStorage.getItem('token');
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
+    const headers = { Authorization: `Bearer ${token}` };
 
-    axios.get(`${baseURL}/service-type`, {
-      headers: { Authorization: `Bearer ${token}` }
-    }).then(res => {
-      if (res.data.success) {
-        setServiceTypes(res.data.data);
-      }
-    });
+    const fetchData = async () => {
+      try {
+        const [hospRes, serviceRes, catRes, productRes] = await Promise.all([
+          axios.get(`${baseURL}/hospitality-types`, { headers }),
+          axios.get(`${baseURL}/service-type`, { headers }),
+          axios.get(`${baseURL}/category`, { headers }),
+          axios.get(`${baseURL}/product/${id}`, { headers }),
+        ]);
 
-    axios.get(`${baseURL}/category`, {
-      headers: { Authorization: `Bearer ${token}` }
-    }).then(res => {
-      if (res.data.success) {
-        setCategories(res.data.data);
-      }
-    });
+        if (hospRes.data.success) setHospitalityTypes(hospRes.data.data);
+        if (serviceRes.data.success) setAllServiceTypes(serviceRes.data.data);
+        if (catRes.data.success) setAllCategories(catRes.data.data);
 
-    axios.get(`${baseURL}/product/${id}`, {
-      headers: { Authorization: `Bearer ${token}` }
-    }).then(res => {
-      if (res.data.success) {
-        const data = res.data.data;
-        setForm({
-          product_name: data.product_name || '',
-          product_service_type_id: data.product_service_type_id || '',
-          category_id: data.category_id || '',
-          description: data.description || '',
-          image: null,
-        });
-        setPreviewImage(data.image || '');
-      } else {
-        setError('Product not found.');
+        if (productRes.data.success) {
+          const data = productRes.data.data;
+          setForm({
+            product_name: data.product_name || '',
+            hospitality_type_id: data.hospitality_type_id || '',
+            product_service_type_id: data.product_service_type_id || '',
+            category_id: data.category_id || '',
+            description: data.description || '',
+            image: null,
+          });
+          setPreviewImage(data.image || '');
+
+          const filteredST = serviceRes.data.data.filter(
+            (s) => s.hospitality_type_id == data.hospitality_type_id
+          );
+          setFilteredServiceTypes(filteredST);
+
+          const filteredCats = catRes.data.data.filter(
+            (c) => c.product_service_type_id == data.product_service_type_id
+          );
+          setFilteredCategories(filteredCats);
+        } else {
+          setError('Product not found.');
+        }
+      } catch {
+        setError('Failed to fetch product or dropdown data.');
       }
-    }).catch(() => {
-      setError('Failed to fetch product details.');
-    });
-  }, [id,baseURL]);
+    };
+
+    fetchData();
+  }, [id, baseURL, token]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setForm(prev => ({ ...prev, [name]: value }));
+
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+      ...(name === 'hospitality_type_id' && {
+        product_service_type_id: '',
+        category_id: '',
+      }),
+      ...(name === 'product_service_type_id' && {
+        category_id: '',
+      }),
+    }));
+
+    if (name === 'hospitality_type_id') {
+      const filtered = allServiceTypes.filter(
+        (s) => s.hospitality_type_id == value
+      );
+      setFilteredServiceTypes(filtered);
+      setFilteredCategories([]);
+    }
+
+    if (name === 'product_service_type_id') {
+      const filtered = allCategories.filter(
+        (c) => c.product_service_type_id == value
+      );
+      setFilteredCategories(filtered);
+    }
   };
 
   const handleFileChange = (e) => {
     const file = e.target.files[0];
-    setForm(prev => ({ ...prev, image: file }));
-
+    setForm((prev) => ({ ...prev, image: file }));
     if (file) {
       const reader = new FileReader();
-      reader.onloadend = () => {
-        setPreviewImage(reader.result);
-      };
+      reader.onloadend = () => setPreviewImage(reader.result);
       reader.readAsDataURL(file);
     }
   };
@@ -99,41 +136,36 @@ const EditProduct = () => {
     const formData = new FormData();
     formData.append('_method', 'PUT');
     formData.append('product_name', form.product_name);
+    formData.append('hospitality_type_id', form.hospitality_type_id);
     formData.append('product_service_type_id', form.product_service_type_id);
     formData.append('category_id', form.category_id);
     formData.append('description', form.description);
-    if (form.image) {
-      formData.append('image', form.image);
-    }
+    if (form.image) formData.append('image', form.image);
 
     try {
       const res = await axios.post(`${baseURL}/product/${id}`, formData, {
         headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
-          'Content-Type': 'multipart/form-data'
-        }
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'multipart/form-data',
+        },
       });
 
       if (res.data.success) {
-        setSuccess('Product updated successfully!');
+        setSuccess('updated successfully!');
         setTimeout(() => navigate('/product/view'), 1000);
       } else {
         setError(res.data.message || 'Update failed.');
       }
     } catch (err) {
-      if (err.response?.data?.message) {
-        setError(err.response.data.message);
-      } else {
-        setError('Something went wrong while updating.');
-      }
+      setError(err.response?.data?.message || 'Something went wrong while updating.');
     }
 
     setSubmitting(false);
   };
 
   return (
-    <Box sx={{ width: '70%', p: 1 }}>
-      <Typography variant="h6" fontWeight="bold" mb={0}>
+    <Box sx={{ width: '80%', p: 1 }}>
+      <Typography variant="h6" fontWeight="bold" mb={2}>
         Edit Product
       </Typography>
 
@@ -141,7 +173,7 @@ const EditProduct = () => {
       {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
 
       <form onSubmit={handleSubmit} encType="multipart/form-data">
-        <Grid container spacing={1}>
+        <Grid container spacing={2}>
           <Grid size={12}>
             <TextField
               label="Product Name"
@@ -150,8 +182,25 @@ const EditProduct = () => {
               onChange={handleChange}
               fullWidth
               required
-              margin="normal"
             />
+          </Grid>
+
+          <Grid size={12}>
+            <TextField
+              select
+              label="Hospitality Type"
+              name="hospitality_type_id"
+              value={form.hospitality_type_id}
+              onChange={handleChange}
+              fullWidth
+              required
+            >
+              {hospitalityTypes.map((type) => (
+                <MenuItem key={type.id} value={type.id}>
+                  {type.name}
+                </MenuItem>
+              ))}
+            </TextField>
           </Grid>
 
           <Grid size={12}>
@@ -163,9 +212,9 @@ const EditProduct = () => {
               onChange={handleChange}
               fullWidth
               required
-              margin="normal"
+              disabled={!form.hospitality_type_id}
             >
-              {serviceTypes.map((type) => (
+              {filteredServiceTypes.map((type) => (
                 <MenuItem key={type.id} value={type.id}>
                   {type.name}
                 </MenuItem>
@@ -182,9 +231,9 @@ const EditProduct = () => {
               onChange={handleChange}
               fullWidth
               required
-              margin="normal"
+              disabled={!form.product_service_type_id}
             >
-              {categories.map((cat) => (
+              {filteredCategories.map((cat) => (
                 <MenuItem key={cat.id} value={cat.id}>
                   {cat.category_name}
                 </MenuItem>
@@ -200,8 +249,7 @@ const EditProduct = () => {
               onChange={handleChange}
               fullWidth
               multiline
-              rows={1}
-              margin="normal"
+              rows={0}
             />
           </Grid>
 
@@ -214,20 +262,20 @@ const EditProduct = () => {
               <img
                 src={previewImage}
                 alt="Preview"
-                style={{ width: '75px', height: '75px', objectFit: 'cover', borderRadius: 4 }}
+                style={{
+                  width: '75px',
+                  height: '75px',
+                  objectFit: 'cover',
+                  borderRadius: 4,
+                  marginTop: 4,
+                }}
               />
             </Grid>
           )}
 
-          <Grid size={12} display="flex" justifyContent="flex-end">
-            <Button
-              type="submit"
-              variant="contained"
-              color="primary"
-              sx={{ mt: -4 }}
-              disabled={submitting}
-            >
-              {submitting ? 'Updating...' : 'save'}
+          <Grid size={12} sx={{ mt: -5, display: 'flex', justifyContent: 'flex-end' }}>
+            <Button type="submit" variant="contained" color="primary" disabled={submitting}>
+              {submitting ? 'Updating...' : 'Save'}
             </Button>
           </Grid>
         </Grid>

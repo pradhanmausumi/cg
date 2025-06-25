@@ -15,17 +15,17 @@ import {
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { useNavigate } from 'react-router-dom';
-import Loader from '../components/Loader'; 
+import Loader from '../components/Loader';
 
 const ViewProduct = () => {
   const [products, setProducts] = useState([]);
   const [serviceTypes, setServiceTypes] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [hospitalityTypes, setHospitalityTypes] = useState([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const token = localStorage.getItem('token');
   const baseURL = import.meta.env.VITE_API_URL;
-
 
   useEffect(() => {
     Promise.all([
@@ -38,19 +38,26 @@ const ViewProduct = () => {
       fetch(`${baseURL}/category`, {
         headers: { Authorization: `Bearer ${token}` },
       }).then(res => res.json()),
-    ]).then(([productRes, serviceRes, categoryRes]) => {
+      fetch(`${baseURL}/hospitality-types`, {
+        headers: { Authorization: `Bearer ${token}` },
+      }).then(res => res.json()),
+    ]).then(([productRes, serviceRes, categoryRes, hospitalityRes]) => {
       if (productRes.success) setProducts(productRes.data);
       if (serviceRes.success) setServiceTypes(serviceRes.data);
       if (categoryRes.success) setCategories(categoryRes.data);
+      if (hospitalityRes.success) setHospitalityTypes(hospitalityRes.data);
       setLoading(false);
     });
-  }, [token,baseURL]);
+  }, [token, baseURL]);
 
   const getServiceTypeName = (id) =>
     serviceTypes.find((s) => s.id === id)?.name || '-';
 
   const getCategoryName = (id) =>
     categories.find((c) => c.id === id)?.category_name || '-';
+
+  const getHospitalityTypeName = (id) =>
+    hospitalityTypes.find((h) => h.id === id)?.name || '-';
 
   const handleEdit = (id) => navigate(`/product/edit/${id}`);
 
@@ -85,7 +92,7 @@ const ViewProduct = () => {
         <Table stickyHeader>
           <TableHead>
             <TableRow>
-              {['ID', 'Product Name', 'Service Name', 'Category Name', 'Description', 'Image', 'Actions'].map((heading) => (
+              {['ID', 'Product Name','Hospitality Type', 'Service Name', 'Category Name', 'Description', 'Image', 'Actions'].map((heading) => (
                 <TableCell
                   key={heading}
                   sx={{
@@ -105,10 +112,11 @@ const ViewProduct = () => {
 
           <TableBody>
             {products.length > 0 ? (
-              products.map((p) => (
+              products.map((p,index) => (
                 <TableRow key={p.id}>
-                  <TableCell>{p.id}</TableCell>
+                  <TableCell>{index+1}</TableCell>
                   <TableCell>{p.product_name}</TableCell>
+                  <TableCell>{getHospitalityTypeName(p.hospitality_type_id)}</TableCell>
                   <TableCell>{getServiceTypeName(p.product_service_type_id)}</TableCell>
                   <TableCell>{getCategoryName(p.category_id)}</TableCell>
                   <TableCell>{p.description}</TableCell>
@@ -135,7 +143,7 @@ const ViewProduct = () => {
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={7} align="center">
+                <TableCell colSpan={8} align="center">
                   No products found.
                 </TableCell>
               </TableRow>

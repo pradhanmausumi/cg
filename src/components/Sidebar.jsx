@@ -97,7 +97,7 @@ const Sidebar = ({ open, onClose, variant = 'persistent', isMobile }) => {
       sx={{
         '& .MuiDrawer-paper': {
           boxSizing: 'border-box',
-          backgroundColor: '#f0f4f8',
+          backgroundColor: '#f0ebfa',
           borderRight: '1px solid #ccc',
           boxShadow: 'none',
           color: 'black',

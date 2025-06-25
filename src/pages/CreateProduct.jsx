@@ -8,25 +8,30 @@ import {
   Alert,
   Grid,
 } from '@mui/material';
+import {useNavigate } from 'react-router-dom';
+
 
 const CreateProduct = () => {
   const [formData, setFormData] = useState({
     product_name: '',
+    hospitality_type_id: '',
     product_service_type_id: '',
     category_id: '',
     description: '',
     image: null,
   });
 
+  const [hospitalityTypes, setHospitalityTypes] = useState([]);
   const [serviceTypes, setServiceTypes] = useState([]);
   const [allCategories, setAllCategories] = useState([]);
   const [filteredCategories, setFilteredCategories] = useState([]);
-  const [categoryDisabled, setCategoryDisabled] = useState(true);
-
+  const [previewImage, setPreviewImage] = useState(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const navigate = useNavigate();
 
   const token = localStorage.getItem('token');
+  const baseURL = import.meta.env.VITE_API_URL;
 
   useEffect(() => {
     const headers = {
@@ -34,46 +39,88 @@ const CreateProduct = () => {
       Accept: 'application/json',
     };
 
-    fetch('http://coupon.com/api/service-type', { headers })
-      .then((res) => res.json())
-      .then((json) => {
-        if (json.success) setServiceTypes(json.data);
+    // Fetch hospitality types
+    fetch(`${baseURL}/hospitality-types`, { headers })
+      .then(res => res.json())
+      .then(json => {
+        if (json.success) setHospitalityTypes(json.data);
       });
 
-    fetch('http://coupon.com/api/category', { headers })
-      .then((res) => res.json())
-      .then((json) => {
+    // Fetch categories
+    fetch(`${baseURL}/category`, { headers })
+      .then(res => res.json())
+      .then(json => {
         if (json.success) setAllCategories(json.data);
       });
-  }, [token]);
+  }, [token, baseURL]);
+
+  // Fetch service types when hospitality type changes
+  useEffect(() => {
+    if (!formData.hospitality_type_id) {
+      setServiceTypes([]);
+      return;
+    }
+
+    const fetchServiceTypes = async () => {
+      try {
+        const res = await fetch(
+          `${baseURL}/service-type?hospitality_type_id=${formData.hospitality_type_id}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              Accept: 'application/json',
+            },
+          }
+        );
+        const json = await res.json();
+        if (json.success) setServiceTypes(json.data);
+      } catch {
+        setError('Failed to load service types');
+      }
+    };
+
+    fetchServiceTypes();
+  }, [formData.hospitality_type_id, baseURL, token]);
+
+  // Filter categories when service type changes
+  useEffect(() => {
+    if (!formData.product_service_type_id) {
+      setFilteredCategories([]);
+      return;
+    }
+
+    const filtered = allCategories.filter(
+      cat => cat.product_service_type_id == formData.product_service_type_id
+    );
+    setFilteredCategories(filtered);
+  }, [formData.product_service_type_id, allCategories]);
 
   const handleChange = (e) => {
     const { name, value, files } = e.target;
-    const updatedValue = name === 'image' ? files[0] : value;
 
-    setFormData((prev) => ({
+    if (name === 'image' && files[0]) {
+      setFormData(prev => ({ ...prev, image: files[0] }));
+      setPreviewImage(URL.createObjectURL(files[0]));
+      return;
+    }
+
+    setFormData(prev => ({
       ...prev,
-      [name]: updatedValue,
+      [name]: value,
+      ...(name === 'hospitality_type_id' && {
+        product_service_type_id: '',
+        category_id: '',
+      }),
       ...(name === 'product_service_type_id' && {
         category_id: '',
       }),
     }));
-
-    if (name === 'product_service_type_id') {
-      const filtered = allCategories.filter(
-        (cat) => cat.product_service_type_id == value
-      );
-      setFilteredCategories(filtered);
-      setCategoryDisabled(false);
-    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setSuccess('');
-        const baseURL = import.meta.env.VITE_API_URL;
-
 
     const payload = new FormData();
     for (const key in formData) {
@@ -92,16 +139,18 @@ const CreateProduct = () => {
       const result = await res.json();
 
       if (res.ok && result.success) {
-        setSuccess('created successfully!');
+        setSuccess('Created successfully!');
+        setTimeout(() => navigate('/product/view'), 1000);
         setFormData({
           product_name: '',
+          hospitality_type_id: '',
           product_service_type_id: '',
           category_id: '',
           description: '',
           image: null,
         });
         setFilteredCategories([]);
-        setCategoryDisabled(true);
+        setPreviewImage(null);
       } else {
         setError(result.message || 'Failed to create product.');
       }
@@ -111,14 +160,8 @@ const CreateProduct = () => {
   };
 
   return (
-    <Box
-      sx={{
-        width: '70%',
-        height: '80%',
-        p: 1,
-      }}
-    >
-      <Typography variant="h6" fontWeight="bold" mb={0}>
+    <Box sx={{ width: '80%', height:'60%', p: 1 }}>
+      <Typography variant="h6" fontWeight="bold" mb={2}>
         Create Product
       </Typography>
 
@@ -126,7 +169,7 @@ const CreateProduct = () => {
       {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
 
       <form onSubmit={handleSubmit} encType="multipart/form-data">
-        <Grid container spacing={1}>
+        <Grid container spacing={1.8}>
           <Grid size={12}>
             <TextField
               fullWidth
@@ -135,20 +178,37 @@ const CreateProduct = () => {
               value={formData.product_name}
               onChange={handleChange}
               required
-              margin="normal"
             />
           </Grid>
 
-          <Grid size ={12}>
+          <Grid size={12}>
             <TextField
               select
               fullWidth
-              label="Service"
+              label="Hospitality Type"
+              name="hospitality_type_id"
+              value={formData.hospitality_type_id}
+              onChange={handleChange}
+              required
+            >
+              {hospitalityTypes.map((type) => (
+                <MenuItem key={type.id} value={type.id}>
+                  {type.name}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Grid>
+
+          <Grid size={12}>
+            <TextField
+              select
+              fullWidth
+              label="Service Type"
               name="product_service_type_id"
               value={formData.product_service_type_id}
               onChange={handleChange}
               required
-              margin="normal"
+              disabled={!formData.hospitality_type_id}
             >
               {serviceTypes.map((s) => (
                 <MenuItem key={s.id} value={s.id}>
@@ -167,8 +227,7 @@ const CreateProduct = () => {
               value={formData.category_id}
               onChange={handleChange}
               required
-              margin="normal"
-              disabled={categoryDisabled}
+              disabled={!formData.product_service_type_id}
             >
               {filteredCategories.map((c) => (
                 <MenuItem key={c.id} value={c.id}>
@@ -186,27 +245,31 @@ const CreateProduct = () => {
               value={formData.description}
               onChange={handleChange}
               multiline
-              rows={3}
-              margin="normal"
+              rows={1}
             />
           </Grid>
 
-           <Grid size={12}>
-                      <input type="file" accept="image/*" onChange={handleChange} />
-                    </Grid>
-            {formData.image && (
-              <Typography variant="body2" sx={{ mt:2 }}>
-                Selected: {formData.image.name}
-              </Typography>
-            )}
+          <Grid size={12}>
+            <input type="file" name="image" accept="image/*" onChange={handleChange} />
+          </Grid>
 
-          <Grid size={12} display="flex" justifyContent="flex-end" alignItems="center">
+          {previewImage && (
+            <Grid size={12}>
+              <img
+                src={previewImage}
+                alt="Preview"
+                style={{ width: '75px', height: '75px', objectFit: 'cover', borderRadius: 4,
+                  marginTop: -4, }}
+              />
+            </Grid>
+          )}
+
+          <Grid size={12} display="flex" justifyContent="flex-end">
             <Button type="submit" variant="contained" color="primary">
               Save
             </Button>
           </Grid>
-                    </Grid>
-
+        </Grid>
       </form>
     </Box>
   );
