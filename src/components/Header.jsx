@@ -47,7 +47,7 @@ const Header = ({ onToggle, setToken }) => {
             edge="start"
             onClick={onToggle}
             sx={{
-              mr: 2,
+              mr: 1,
               backgroundColor: 'transparent',
               border: 'none',
               boxShadow: 'none',

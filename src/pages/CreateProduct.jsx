@@ -160,7 +160,7 @@ const CreateProduct = () => {
   };
 
   return (
-    <Box sx={{ width: '80%', height:'60%', p: 1 }}>
+    <Box sx={{ width: '70%', height:'60%', p: 1 }}>
       <Typography variant="h6" fontWeight="bold" mb={2}>
         Create Product
       </Typography>
@@ -169,7 +169,7 @@ const CreateProduct = () => {
       {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
 
       <form onSubmit={handleSubmit} encType="multipart/form-data">
-        <Grid container spacing={1.8}>
+        <Grid container spacing={2}>
           <Grid size={12}>
             <TextField
               fullWidth

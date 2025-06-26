@@ -61,7 +61,7 @@ const CreateHospitalityType = () => {
   };
 
   return (
-    <Box sx={{ width: '70%', p: 2 }}>
+    <Box sx={{ width: '70%', p: 1 }}>
       <Typography variant="h6" fontWeight="bold" mb={2}>
         Create Hospitality
       </Typography>

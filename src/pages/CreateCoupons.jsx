@@ -162,8 +162,8 @@ const CreateCoupon = () => {
   };
 
   return (
-    <Box sx={{ width: '90%', p: 2 }}>
-      <Typography variant="h6" fontWeight="bold" mb={0}>
+    <Box sx={{ width: '90%', p: 1 }}>
+      <Typography variant="h6" fontWeight="bold" mb={2}>
         Create Coupon
       </Typography>
 

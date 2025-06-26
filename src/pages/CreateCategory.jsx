@@ -206,7 +206,7 @@ const CreateCategory = () => {
               renderInput={(params) => (
                 <TextField
                   {...params}
-                  label="Service"
+                  label="Service Type"
                   fullWidth
                   required
                   margin="normal"
