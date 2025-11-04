@@ -22,21 +22,17 @@ import EditCoupon from './pages/EditCoupon';
 import CreateHospitalityType from './pages/CreateHospitalityType';
 import ViewHospitalityTypes from './pages/ViewHospitalityTypes';
 import EditHospitalityType from './pages/EditHospitalityType';
+import CreateAdvertisement from './pages/CreateAdvertisement';
+import ViewAdvertisements from './pages/ViewAdvertisement';
+import EditAdvertisement from './pages/EditAdvertisement';
 
 const App = () => {
-  const [token, setToken] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [token, setToken] = useState(localStorage.getItem('token'));
 
   useEffect(() => {
-    const syncToken = () => {
-      const storedToken = localStorage.getItem('token');
-      setToken(storedToken);
-    };
-
-    syncToken(); // initial load
-    setLoading(false);
-
+    const syncToken = () => setToken(localStorage.getItem('token'));
     window.addEventListener('storage', syncToken);
+
     const interval = setInterval(syncToken, 500);
 
     return () => {
@@ -45,20 +41,19 @@ const App = () => {
     };
   }, []);
 
-  if (loading) return null; // or show loading spinner
-
   return (
     <Routes>
-      {/* Public route */}
+      {/* Public Route */}
       <Route
         path="/login"
-        element={!token ? <Login setToken={setToken} /> : <Navigate to="/dashboard" replace />}
+        element={
+          !token ? <Login setToken={setToken} /> : <Navigate to="/dashboard" replace />
+        }
       />
 
       {/* Protected Routes */}
       <Route element={<PrivateRoute />}>
         <Route path="/" element={<Layout setToken={setToken} />}>
-          <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="profile" element={<Profile />} />
           <Route path="edit-profile" element={<EditProfile />} />
@@ -77,13 +72,18 @@ const App = () => {
           <Route path="/hospitality/create" element={<CreateHospitalityType />} />
           <Route path="/hospitality-types/view" element={<ViewHospitalityTypes />} />
           <Route path="/hospitality-types/edit/:id" element={<EditHospitalityType />} />
+          <Route path="/advertisement/create" element={<CreateAdvertisement />} />
+          <Route path="/advertisements/view" element={<ViewAdvertisements />} />
+          <Route path="/advertisement/edit/:id" element={<EditAdvertisement />} />
+
+
         </Route>
       </Route>
 
-      {/* Root path redirect */}
+      {/* Root redirect */}
       <Route path="/" element={<Navigate to={token ? '/dashboard' : '/login'} replace />} />
 
-      {/* Catch-all redirect */}
+      {/* Fallback route */}
       <Route path="*" element={<Navigate to={token ? '/dashboard' : '/login'} replace />} />
     </Routes>
   );

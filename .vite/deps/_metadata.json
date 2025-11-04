@@ -1,0 +1,142 @@
+{
+  "hash": "78502f07",
+  "configHash": "b2865fd7",
+  "lockfileHash": "4cb7cd53",
+  "browserHash": "5a52ab17",
+  "optimized": {
+    "react": {
+      "src": "../../node_modules/react/index.js",
+      "file": "react.js",
+      "fileHash": "3adc668e",
+      "needsInterop": true
+    },
+    "react-dom/client": {
+      "src": "../../node_modules/react-dom/client.js",
+      "file": "react-dom_client.js",
+      "fileHash": "e1e62c8c",
+      "needsInterop": true
+    },
+    "react-router-dom": {
+      "src": "../../node_modules/react-router-dom/dist/index.mjs",
+      "file": "react-router-dom.js",
+      "fileHash": "3f03b090",
+      "needsInterop": false
+    },
+    "@mui/material": {
+      "src": "../../node_modules/@mui/material/esm/index.js",
+      "file": "@mui_material.js",
+      "fileHash": "26192c4e",
+      "needsInterop": false
+    },
+    "@mui/icons-material/AddBox": {
+      "src": "../../node_modules/@mui/icons-material/esm/AddBox.js",
+      "file": "@mui_icons-material_AddBox.js",
+      "fileHash": "cbc4a5aa",
+      "needsInterop": false
+    },
+    "@mui/icons-material/Category": {
+      "src": "../../node_modules/@mui/icons-material/esm/Category.js",
+      "file": "@mui_icons-material_Category.js",
+      "fileHash": "203f533f",
+      "needsInterop": false
+    },
+    "@mui/icons-material/Inventory": {
+      "src": "../../node_modules/@mui/icons-material/esm/Inventory.js",
+      "file": "@mui_icons-material_Inventory.js",
+      "fileHash": "64e529ed",
+      "needsInterop": false
+    },
+    "@mui/icons-material/LocalOffer": {
+      "src": "../../node_modules/@mui/icons-material/esm/LocalOffer.js",
+      "file": "@mui_icons-material_LocalOffer.js",
+      "fileHash": "6eb55305",
+      "needsInterop": false
+    },
+    "@mui/icons-material/Edit": {
+      "src": "../../node_modules/@mui/icons-material/esm/Edit.js",
+      "file": "@mui_icons-material_Edit.js",
+      "fileHash": "55e99c6d",
+      "needsInterop": false
+    },
+    "@mui/icons-material/Delete": {
+      "src": "../../node_modules/@mui/icons-material/esm/Delete.js",
+      "file": "@mui_icons-material_Delete.js",
+      "fileHash": "577f2d31",
+      "needsInterop": false
+    },
+    "axios": {
+      "src": "../../node_modules/axios/index.js",
+      "file": "axios.js",
+      "fileHash": "02f3a0f1",
+      "needsInterop": false
+    },
+    "jwt-decode": {
+      "src": "../../node_modules/jwt-decode/build/esm/index.js",
+      "file": "jwt-decode.js",
+      "fileHash": "3f9d6a5c",
+      "needsInterop": false
+    },
+    "@mui/icons-material/Menu": {
+      "src": "../../node_modules/@mui/icons-material/esm/Menu.js",
+      "file": "@mui_icons-material_Menu.js",
+      "fileHash": "3f5fb5fb",
+      "needsInterop": false
+    },
+    "@mui/icons-material/AddBusiness": {
+      "src": "../../node_modules/@mui/icons-material/esm/AddBusiness.js",
+      "file": "@mui_icons-material_AddBusiness.js",
+      "fileHash": "6ad8a65d",
+      "needsInterop": false
+    },
+    "@mui/icons-material/Add": {
+      "src": "../../node_modules/@mui/icons-material/esm/Add.js",
+      "file": "@mui_icons-material_Add.js",
+      "fileHash": "05ecf20a",
+      "needsInterop": false
+    },
+    "@mui/icons-material/List": {
+      "src": "../../node_modules/@mui/icons-material/esm/List.js",
+      "file": "@mui_icons-material_List.js",
+      "fileHash": "c80775f0",
+      "needsInterop": false
+    },
+    "@mui/icons-material/Hotel": {
+      "src": "../../node_modules/@mui/icons-material/esm/Hotel.js",
+      "file": "@mui_icons-material_Hotel.js",
+      "fileHash": "33f54a1b",
+      "needsInterop": false
+    },
+    "@mui/icons-material/ChevronRight": {
+      "src": "../../node_modules/@mui/icons-material/esm/ChevronRight.js",
+      "file": "@mui_icons-material_ChevronRight.js",
+      "fileHash": "c8d55324",
+      "needsInterop": false
+    },
+    "framer-motion": {
+      "src": "../../node_modules/framer-motion/dist/es/index.mjs",
+      "file": "framer-motion.js",
+      "fileHash": "41c9cfcf",
+      "needsInterop": false
+    }
+  },
+  "chunks": {
+    "chunk-MWUQT4FA": {
+      "file": "chunk-MWUQT4FA.js"
+    },
+    "chunk-C6WWHQR7": {
+      "file": "chunk-C6WWHQR7.js"
+    },
+    "chunk-FL3UL7LI": {
+      "file": "chunk-FL3UL7LI.js"
+    },
+    "chunk-63EICGZE": {
+      "file": "chunk-63EICGZE.js"
+    },
+    "chunk-4X6FFAZQ": {
+      "file": "chunk-4X6FFAZQ.js"
+    },
+    "chunk-EWTE5DHJ": {
+      "file": "chunk-EWTE5DHJ.js"
+    }
+  }
+}

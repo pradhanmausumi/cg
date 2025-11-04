@@ -24,28 +24,29 @@ const LoginForm = () => {
   const handleChange = (e) =>
     setFormData({ ...formData, [e.target.name]: e.target.value });
 
-  const handleLogin = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setError('');
-    const baseURL = import.meta.env.VITE_API_URL;
+ const handleLogin = async (e) => {
+  e.preventDefault();
+  setLoading(true);
+  setError('');
+  const baseURL = import.meta.env.VITE_API_URL;
 
-    try {
-      const response = await fetch(`${baseURL}/login`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify(formData),
-      });
+  try {
+    const response = await fetch(`${baseURL}/login`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(formData),
+    });
 
-      const data = await response.json();
+    const data = await response.json();
 
-      if (response.ok && data.access_token) {
-        const token = data.access_token;
+    if (response.ok) {
+      const token = data.access_token || data.temp_token;
+
+      if (token) {
         let decoded;
-
         try {
           decoded = jwtDecode(token);
         } catch {
@@ -53,22 +54,32 @@ const LoginForm = () => {
           return;
         }
 
-        const roleId = decoded?.data?.role_id;
+        const roleId = decoded?.user?.role_id;
+
         if (roleId === 1) {
-          localStorage.setItem('token', token);
-          navigate('/dashboard', { replace: true });
+          // ✅ Admin login
+          if (data.access_token) {
+            localStorage.setItem('token', data.access_token);
+            navigate('/dashboard', { replace: true });
+          } else {
+            setError('Invalid admin token. Please try again.');
+          }
         } else {
+          // ❌ Non-admin trying to login
           setError('Only admin users are allowed to login.');
         }
       } else {
-        setError(data.message || 'Login failed. Please check your credentials.');
+        setError(data.message || 'Login failed. No token returned.');
       }
-    } catch {
-      setError('An error occurred. Please try again.');
-    } finally {
-      setLoading(false);
+    } else {
+      setError(data.message || 'Login failed. Please check your credentials.');
     }
-  };
+  } catch {
+    setError('An error occurred. Please try again.');
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <Box component="form" onSubmit={handleLogin}>

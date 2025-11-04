@@ -9,6 +9,7 @@ import DiscountIcon from '@mui/icons-material/LocalOffer';
 import AddIcon from '@mui/icons-material/Add';
 import ListIcon from '@mui/icons-material/List';
 import HotelIcon from '@mui/icons-material/Hotel';
+import CampaignIcon from '@mui/icons-material/Campaign';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { useNavigate } from 'react-router-dom';
 
@@ -61,7 +62,17 @@ const menuData = [
       { displayText: 'Create', routePath: '/coupon/create', icon: 'AddIcon' },
       { displayText: 'View All', routePath: '/coupons', icon: 'ListIcon' }
     ]
-  }
+  },
+ {
+  key: 'advertisement',
+  displayText: 'Advertisement',
+  icon: 'CampaignIcon',   // ✅ Using new icon
+  children: [
+    { displayText: 'Create', routePath: '/advertisement/create', icon: 'AddIcon' },
+    { displayText: 'View All', routePath: '/advertisements/view', icon: 'ListIcon' }
+  ]
+}
+
 ];
 
 const iconMap = {
@@ -71,7 +82,8 @@ const iconMap = {
   DiscountIcon: <DiscountIcon />,
   AddIcon: <AddIcon />,
   ListIcon: <ListIcon />,
-  HotelIcon: <HotelIcon /> 
+  HotelIcon: <HotelIcon /> ,
+  CampaignIcon: <CampaignIcon /> 
 };
 
 const Sidebar = ({ open, onClose, variant = 'persistent', isMobile }) => {
@@ -97,7 +109,7 @@ const Sidebar = ({ open, onClose, variant = 'persistent', isMobile }) => {
       sx={{
         '& .MuiDrawer-paper': {
           boxSizing: 'border-box',
-          backgroundColor: '#f0ebfa',
+          backgroundColor: '#f0f4f8',
           borderRight: '1px solid #ccc',
           boxShadow: 'none',
           color: 'black',
